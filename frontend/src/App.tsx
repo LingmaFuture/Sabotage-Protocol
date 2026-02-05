@@ -36,6 +36,14 @@ type WsEvent = {
 }
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? 'http://localhost:8000'
+const MIN_PLAYERS_TO_START = parsePositiveInt(import.meta.env.VITE_MIN_PLAYERS_TO_START, 4)
+const MAX_PLAYERS_PER_ROOM = parsePositiveInt(import.meta.env.VITE_MAX_PLAYERS_PER_ROOM, 8)
+
+function parsePositiveInt(input: unknown, fallback: number): number {
+  const parsed = Number(input)
+  if (!Number.isFinite(parsed) || parsed < 1) return fallback
+  return Math.floor(parsed)
+}
 
 function wsBaseFromApi(apiBase: string): string {
   if (apiBase.startsWith('https://')) return apiBase.replace('https://', 'wss://')
@@ -44,6 +52,21 @@ function wsBaseFromApi(apiBase: string): string {
 
 function makeUserId(): string {
   return 'u' + Math.random().toString(36).slice(2, 9)
+}
+
+function makeBotUserId(): string {
+  return 'bot_' + Math.random().toString(36).slice(2, 11)
+}
+
+function nextBotIndex(players: Player[]): number {
+  let maxIndex = 0
+  for (const player of players) {
+    const match = /^测试Bot(\d+)$/.exec(player.name)
+    if (!match) continue
+    const index = Number(match[1])
+    if (Number.isFinite(index)) maxIndex = Math.max(maxIndex, index)
+  }
+  return maxIndex + 1
 }
 
 export default function App() {
@@ -55,6 +78,7 @@ export default function App() {
   const [injectText, setInjectText] = useState('')
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
+  const [botFilling, setBotFilling] = useState(false)
   const [now, setNow] = useState(Date.now() / 1000)
   const [selfSubmittedRound, setSelfSubmittedRound] = useState<number>(0)
   const [selfVotedRound, setSelfVotedRound] = useState<number>(0)
@@ -184,6 +208,40 @@ export default function App() {
     }
   }
 
+  async function fillBotsToStart() {
+    if (!roomState || !roomId) return
+
+    const playerCount = roomState.players.length
+    const targetCount = playerCount < MIN_PLAYERS_TO_START ? MIN_PLAYERS_TO_START : playerCount + 1
+    const needCount = Math.min(targetCount - playerCount, MAX_PLAYERS_PER_ROOM - playerCount)
+    if (needCount <= 0) {
+      setMessage('房间已满，无法继续添加 Bot')
+      return
+    }
+
+    setBotFilling(true)
+    try {
+      let botIndex = nextBotIndex(roomState.players)
+      for (let i = 0; i < needCount; i += 1) {
+        const response = await fetch(`${API_BASE}/rooms/${roomId}/join`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: `测试Bot${botIndex}`,
+            user_id: makeBotUserId()
+          })
+        })
+        if (!response.ok) throw new Error(await response.text())
+        botIndex += 1
+      }
+      setMessage(`已补充 ${needCount} 个测试 Bot`)
+    } catch (error) {
+      setMessage(`补 Bot 失败: ${String(error)}`)
+    } finally {
+      setBotFilling(false)
+    }
+  }
+
   async function submitInject() {
     if (!roomState || !roomId || !userId) return
     try {
@@ -248,11 +306,29 @@ export default function App() {
     )
   }
 
-  const canStart =
-    roomState.host_id === userId &&
-    roomState.phase === 'SCENE' &&
-    roomState.scene === null &&
-    roomState.players.length >= 4
+  const isHost = roomState.host_id === userId
+  const inLobby = roomState.phase === 'SCENE' && roomState.scene === null
+  const playerCount = roomState.players.length
+  const enoughPlayers = playerCount >= MIN_PLAYERS_TO_START
+  const withinMaxPlayers = playerCount <= MAX_PLAYERS_PER_ROOM
+  const canStart = isHost && inLobby && enoughPlayers && withinMaxPlayers
+  const canFillBots =
+    isHost &&
+    inLobby &&
+    !botFilling &&
+    playerCount < MAX_PLAYERS_PER_ROOM
+  const fillBotLabel =
+    playerCount < MIN_PLAYERS_TO_START ? '一键补足测试Bot' : '添加1个测试Bot'
+
+  const startHint = !isHost
+    ? '等待房主开始'
+    : !inLobby
+      ? '游戏已开始，等待回合推进'
+      : !enoughPlayers
+        ? `当前 ${playerCount}/${MIN_PLAYERS_TO_START} 人，人数不足`
+        : !withinMaxPlayers
+          ? `人数超过上限 ${MAX_PLAYERS_PER_ROOM}`
+          : `可开始（当前 ${playerCount} 人）`
 
   const canSubmit =
     roomState.phase === 'INJECT' &&
@@ -276,7 +352,17 @@ export default function App() {
         <article className="panel">
           <h3>场景区</h3>
           <p>{roomState.scene?.text ?? '等待房主开始...'}</p>
-          {canStart && <button onClick={startGame}>开始游戏</button>}
+          {isHost && inLobby && (
+            <div className="tool-row">
+              <button onClick={startGame} disabled={!canStart}>
+                开始游戏
+              </button>
+              <button onClick={fillBotsToStart} disabled={!canFillBots}>
+                {botFilling ? '补 Bot 中...' : fillBotLabel}
+              </button>
+            </div>
+          )}
+          <p>{startHint}</p>
         </article>
 
         <article className="panel">

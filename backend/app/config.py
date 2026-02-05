@@ -33,6 +33,20 @@ OPENROUTER_APP_NAME = os.getenv("OPENROUTER_APP_NAME", "pollution-protocol-mvp")
 DEFAULT_TIMEOUT_SUBMISSION = "(保持现状)"
 OPENROUTER_TIMEOUT_SECONDS = 25
 
+
+def _env_int(name: str, default: int) -> int:
+    raw_value = os.getenv(name)
+    if raw_value is None:
+        return default
+    try:
+        return int(raw_value)
+    except ValueError:
+        return default
+
+
+MIN_PLAYERS_TO_START = max(1, _env_int("MIN_PLAYERS_TO_START", 4))
+MAX_PLAYERS_PER_ROOM = max(MIN_PLAYERS_TO_START, _env_int("MAX_PLAYERS_PER_ROOM", 8))
+
 BANNED_SUBMISSION_KEYWORDS = [
     "我是污染者",
     "我是破坏者",

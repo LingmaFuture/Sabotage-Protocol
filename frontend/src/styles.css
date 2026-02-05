@@ -138,6 +138,17 @@ p {
   margin-top: 10px;
 }
 
+.tool-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tool-row button {
+  flex: 1 1 180px;
+  font-size: 20px;
+}
+
 input,
 textarea,
 button {

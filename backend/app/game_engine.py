@@ -12,6 +12,8 @@ from .config import (
     DEFAULT_TIMEOUT_SUBMISSION,
     EventType,
     GamePhase,
+    MAX_PLAYERS_PER_ROOM,
+    MIN_PLAYERS_TO_START,
     PHASE_DURATION_SECONDS,
     SUBMISSION_CHAR_LIMIT,
 )
@@ -55,10 +57,10 @@ class GameEngine:
             room = self._require_room(room_id)
             if room.host_id != user_id:
                 raise ValueError("只有房主可以开始")
-            if len(room.players) < 4:
-                raise ValueError("至少 4 人才能开始")
-            if len(room.players) > 8:
-                raise ValueError("最多 8 人")
+            if len(room.players) < MIN_PLAYERS_TO_START:
+                raise ValueError(f"至少 {MIN_PLAYERS_TO_START} 人才能开始")
+            if len(room.players) > MAX_PLAYERS_PER_ROOM:
+                raise ValueError(f"最多 {MAX_PLAYERS_PER_ROOM} 人")
 
             for player in room.players.values():
                 player.alive = True

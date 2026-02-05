@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Dict, Optional
 
+from .config import MAX_PLAYERS_PER_ROOM
 from .models import Player, RoomState, generate_room_id
 
 
@@ -22,7 +23,7 @@ class RoomManager:
 
     def join_room(self, room_id: str, player: Player) -> RoomState:
         room = self.rooms[room_id]
-        if len(room.players) >= 8:
+        if len(room.players) >= MAX_PLAYERS_PER_ROOM:
             raise ValueError("房间已满")
         room.players[player.user_id] = player
         return room
