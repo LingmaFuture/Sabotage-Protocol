@@ -197,6 +197,34 @@ button:disabled {
   font-weight: 700;
 }
 
+.llm-status {
+  display: inline-block;
+  margin: 4px 0 6px;
+  padding: 4px 8px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.llm-status.ok {
+  background: #d9f5ef;
+}
+
+.llm-status.warn {
+  background: #ffe5bf;
+}
+
+.llm-status.danger {
+  background: #ffd0cc;
+}
+
+.llm-reason {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
 .votes {
   display: flex;
   gap: 8px;

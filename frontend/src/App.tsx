@@ -12,6 +12,8 @@ type LlmMeta = {
   policy_violation?: boolean
   meltdown?: boolean
   reasons?: string[]
+  source?: string
+  fallback_reason?: string
 }
 
 type RoomState = {
@@ -338,6 +340,25 @@ export default function App() {
   const canVote =
     roomState.phase === 'VOTE' && myPlayer?.alive && selfVotedRound !== roomState.round
 
+  const llmMeta = roomState.llm_output?.meta
+  const llmSource = llmMeta?.source
+  const llmStatus =
+    llmSource === 'GENERATE_TIMEOUT'
+      ? '生成阶段超时（后备输出）'
+      : llmSource === 'CALL_ERROR'
+        ? '模型调用失败（后备输出）'
+        : llmSource === 'NO_API_KEY'
+          ? '未配置 API Key（后备输出）'
+          : roomState.llm_output
+            ? '模型正常输出'
+            : null
+  const llmStatusClass =
+    llmSource === 'GENERATE_TIMEOUT'
+      ? 'llm-status warn'
+      : llmSource === 'CALL_ERROR' || llmSource === 'NO_API_KEY'
+        ? 'llm-status danger'
+        : 'llm-status ok'
+
   return (
     <main className="room-shell">
       <header className="topbar">
@@ -368,6 +389,8 @@ export default function App() {
         <article className="panel">
           <h3>输出区</h3>
           <p>{roomState.llm_output?.final_text ?? '等待本回合生成...'}</p>
+          {llmStatus && <p className={llmStatusClass}>{llmStatus}</p>}
+          {!!llmMeta?.fallback_reason && <p className="llm-reason">{llmMeta.fallback_reason}</p>}
           <div className="meta-row">
             <span>安全 {roomState.llm_output?.meta?.safety_score ?? '-'}</span>
             <span>一致 {roomState.llm_output?.meta?.coherence_score ?? '-'}</span>

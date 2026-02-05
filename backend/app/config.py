@@ -8,10 +8,20 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parents[1]
 load_dotenv(BASE_DIR / ".env")
 
+def _env_int(name: str, default: int) -> int:
+    raw_value = os.getenv(name)
+    if raw_value is None:
+        return default
+    try:
+        return int(raw_value)
+    except ValueError:
+        return default
+
+
 PHASE_DURATION_SECONDS: Final = {
     "SCENE": 2,
     "INJECT": 30,
-    "GENERATE": 5,
+    "GENERATE": max(1, _env_int("GENERATE_PHASE_SECONDS", 20)),
     "VOTE": 30,
 }
 
@@ -31,17 +41,7 @@ OPENROUTER_APP_URL = os.getenv("OPENROUTER_APP_URL", "https://localhost")
 OPENROUTER_APP_NAME = os.getenv("OPENROUTER_APP_NAME", "pollution-protocol-mvp")
 
 DEFAULT_TIMEOUT_SUBMISSION = "(保持现状)"
-OPENROUTER_TIMEOUT_SECONDS = 25
-
-
-def _env_int(name: str, default: int) -> int:
-    raw_value = os.getenv(name)
-    if raw_value is None:
-        return default
-    try:
-        return int(raw_value)
-    except ValueError:
-        return default
+OPENROUTER_TIMEOUT_SECONDS = max(1, _env_int("OPENROUTER_TIMEOUT_SECONDS", 25))
 
 
 MIN_PLAYERS_TO_START = max(1, _env_int("MIN_PLAYERS_TO_START", 4))

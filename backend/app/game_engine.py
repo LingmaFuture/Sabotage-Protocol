@@ -181,6 +181,8 @@ class GameEngine:
                         "policy_violation": False,
                         "meltdown": False,
                         "reasons": ["生成超时，已使用后备输出"],
+                        "source": "GENERATE_TIMEOUT",
+                        "fallback_reason": "生成阶段超时，已使用后备输出",
                     },
                 )
                 await self._broadcast_llm_result_locked(room_id)

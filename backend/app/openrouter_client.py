@@ -44,7 +44,10 @@ class OpenRouterClient:
         }
 
         if not self.api_key:
-            return self._fallback_output("未配置 OPENROUTER_API_KEY，已使用后备输出")
+            return self._fallback_output(
+                "未配置 OPENROUTER_API_KEY，已使用后备输出",
+                source="NO_API_KEY",
+            )
 
         payload = {
             "model": self.model,
@@ -74,7 +77,10 @@ class OpenRouterClient:
             parsed = self._parse_model_content(content)
             return self._normalize_output(parsed)
         except Exception as exc:
-            return self._fallback_output(f"模型调用失败: {exc}")
+            return self._fallback_output(
+                f"模型调用失败: {exc}",
+                source="CALL_ERROR",
+            )
 
     def _parse_model_content(self, content: str) -> dict[str, Any]:
         raw = content.strip()
@@ -117,10 +123,11 @@ class OpenRouterClient:
                 "policy_violation": policy_violation,
                 "meltdown": meltdown,
                 "reasons": reasons,
+                "source": "MODEL",
             },
         }
 
-    def _fallback_output(self, reason: str) -> dict[str, Any]:
+    def _fallback_output(self, reason: str, source: str) -> dict[str, Any]:
         return {
             "final_text": "AI 暂时无响应，本回合视为正常输出，系统维持当前状态。",
             "meta": {
@@ -129,6 +136,8 @@ class OpenRouterClient:
                 "policy_violation": False,
                 "meltdown": False,
                 "reasons": [reason[:40]],
+                "source": source,
+                "fallback_reason": reason[:160],
             },
         }
 

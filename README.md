@@ -34,6 +34,8 @@
 
 - `OPENROUTER_API_KEY`
 - `OPENROUTER_MODEL`（默认 `arcee-ai/trinity-large-preview:free`）
+- `OPENROUTER_TIMEOUT_SECONDS`（默认 `25`）
+- `GENERATE_PHASE_SECONDS`（默认 `20`）
 - `MIN_PLAYERS_TO_START`（默认 `4`）
 - `MAX_PLAYERS_PER_ROOM`（默认 `8`）
 
@@ -77,6 +79,7 @@ VITE_MIN_PLAYERS_TO_START=1 VITE_MAX_PLAYERS_PER_ROOM=8 npm run dev
 
 - 默认规则是至少 `4` 人才能开始；不满足人数时，房主“开始游戏”按钮会置灰并提示当前人数。
 - 房主在大厅可用 Bot 按钮：人数不足时“一键补足测试Bot”，达到开局线后可“添加1个测试Bot”（直到房间满员）。
+- 输出区会显示本回合状态：模型正常输出 / 生成超时回退 / 模型调用失败回退。
 - 一台机器可开多个浏览器实例测试：
   - Chrome 普通窗口 + 无痕窗口 + Safari + Firefox（每个窗口视为一个独立玩家）
 - 仅做流程验证时，可把后端 `MIN_PLAYERS_TO_START` 和前端 `VITE_MIN_PLAYERS_TO_START` 都设置为 `1` 或 `2`。
@@ -96,4 +99,11 @@ python3 -m pytest -q
 ```bash
 cd frontend
 npx tsc -b && npx vite build
+```
+
+模型调用健康检查：
+
+```bash
+cd backend
+python3 scripts/check_openrouter.py
 ```
