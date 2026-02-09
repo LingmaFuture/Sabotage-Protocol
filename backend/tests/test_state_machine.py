@@ -66,6 +66,14 @@ async def test_vote_settlement_eliminates_player_and_moves_round():
     # force voting phase
     room.phase = GamePhase.VOTE
     room.roles = {"u1": "GUARD", "u2": "GUARD", "u3": "GUARD", "u4": "SABOTEUR"}
+    room.identities = {
+        "u1": "GUARD_BASE",
+        "u2": "GUARD_BASE",
+        "u3": "GUARD_BASE",
+        "u4": "SABOTEUR_BASE",
+    }
+    room.passive_flags = {}
+    room.vote_modifiers = {"weights": {}, "shields": {}, "revenge": {}}
     room.votes = {"u1": "u2", "u2": "u2", "u3": "u2", "u4": "u3"}
 
     await engine._resolve_vote_locked(room.room_id)

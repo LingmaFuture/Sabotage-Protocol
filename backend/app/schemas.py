@@ -29,6 +29,12 @@ class VoteRequest(BaseModel):
     target_user_id: str
 
 
+class SkillRequest(BaseModel):
+    user_id: str
+    skill: str = Field(min_length=1, max_length=64)
+    target_user_id: Optional[str] = None
+
+
 class RoomActionResponse(BaseModel):
     room_id: str
     user_id: str

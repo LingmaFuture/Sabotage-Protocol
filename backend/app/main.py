@@ -14,6 +14,7 @@ from .schemas import (
     CreateRoomRequest,
     JoinRoomRequest,
     RoomActionResponse,
+    SkillRequest,
     StartGameRequest,
     SubmitRequest,
     VoteRequest,
@@ -99,6 +100,15 @@ async def cast_vote(room_id: str, req: VoteRequest) -> dict:
     return {"ok": True}
 
 
+@app.post("/rooms/{room_id}/skill")
+async def cast_skill(room_id: str, req: SkillRequest) -> dict:
+    try:
+        await game_engine.skill(room_id, req.user_id, req.skill, req.target_user_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True}
+
+
 @app.get("/rooms/{room_id}")
 async def get_room(room_id: str) -> dict:
     room = room_manager.get_room(room_id)
@@ -114,13 +124,13 @@ async def websocket_room(websocket: WebSocket, room_id: str, user_id: str) -> No
         await websocket.close(code=4404)
         return
 
-    await event_bus.connect(room_id, websocket)
+    await event_bus.connect(room_id, websocket, user_id)
     try:
         await websocket.send_json(
             {
                 "type": EventType.ROOM_STATE.value,
                 "room_id": room_id,
-                "payload": {"state": room.public_state()},
+                "payload": {"state": room.public_state(viewer_user_id=user_id)},
                 "ts": int(time.time() * 1000),
             }
         )
